@@ -1,0 +1,22 @@
+FROM python:3.12-slim AS builder
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir --user -r requirements.txt
+
+FROM python:3.12-slim
+
+RUN useradd --create-home --uid 1000 appuser
+WORKDIR /app
+
+COPY --from=builder /root/.local /home/appuser/.local
+COPY app/ ./app
+
+ENV PATH=/home/appuser/.local/bin:$PATH \
+    PYTHONUNBUFFERED=1
+
+RUN chown -R appuser:appuser /app /home/appuser/.local
+USER appuser
+
+CMD ["python", "-m", "app.main"]
